@@ -7,7 +7,7 @@
 </template>
 
 <style lang="scss">
-@import "./assets/styles.scss";
+@use "./assets/styles.scss" as *;
 
 #app {
   font-family: Avenir, Helvetica, Arial, sans-serif;

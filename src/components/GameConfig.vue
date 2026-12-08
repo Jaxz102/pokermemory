@@ -71,7 +71,7 @@ export default {
 }
 </script>
 <style lang="scss" scoped>
-	@import "../assets/styles.scss";
+	@use "../assets/styles.scss" as *;
 
     @mixin button-options{
         flex: 1;

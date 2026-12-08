@@ -56,7 +56,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-	@import "../assets/styles.scss";
+	@use "../assets/styles.scss" as *;
 	h1{
 		font-size: 5rem;
 		margin: auto;

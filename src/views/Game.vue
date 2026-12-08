@@ -28,13 +28,17 @@
 </template>
 
 <script>
+// Vite has no require(): eagerly import every card image as a URL, keyed by path.
+const cardImages = import.meta.glob('../assets/cards/[0-9]*[CDHS].png', { eager: true, import: 'default' });
+const cardUrl = (name) => cardImages[`../assets/cards/${name}.png`];
+
 export default {
     name: "Game",
     data(){
         return{
             suite:["D", "C", "H", "S"],
             message: "Remember your cards!",
-            source: require("../assets/cards/1C.png"),
+            source: cardUrl("1C"),
             selectedimg:[],
             cardStyles:{width: "125px", height: "192px"}, //cardStyles:{width: "150px", height: "230px"}
             seconds: 10,
@@ -72,7 +76,7 @@ export default {
                 // }
                 // previousNum = picknum;
                 // previousSuite = picksuite;
-                this.selectedimg.push(require(`../assets/cards/${picknum}${this.suite[picksuite]}.png`));
+                this.selectedimg.push(cardUrl(`${picknum}${this.suite[picksuite]}`));
                 this.getCard(index+1, amount);
             }
         },
@@ -95,7 +99,7 @@ export default {
         //     }
         //     previousNum = picknum;
         //     previousSuite = picksuite;
-        //     this.selectedimg.push(require(`../assets/cards/${picknum}${this.suite[picksuite]}.png`))
+        //     this.selectedimg.push(cardUrl(`${picknum}${this.suite[picksuite]}`))
         // }
         
         this.seconds = this.$store.state.seconds;
@@ -122,7 +126,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-    @import "../assets/styles.scss";   
+    @use "../assets/styles.scss" as *;   
     h1{
         font-size: 3rem;
     }
