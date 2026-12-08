@@ -4,7 +4,7 @@
     <HelloWorld msg="Welcome to Your Vue.js App"/>
   </div> -->
   	<button v-on:click="guestPlay" v-if="!front" class="back-button">Back to Home</button>
-	<GameCongif v-if="!front" class="gameconfig"/>
+	<GameConfig v-if="!front" class="gameconfig"/>
 
 	
 	<main v-if="front">
@@ -18,40 +18,16 @@
 	<section class="background"></section>
 </template>
 
-<script>
-// @ is an alias to /src
-import HelloWorld from '@/components/HelloWorld.vue'
-import GameCongif from "@/components/GameConfig.vue"
-import language from "@/assets/language.json"
+<script setup lang="ts">
+import { ref } from 'vue'
+import GameConfig from '@/components/GameConfig.vue'
+import language from '@/assets/language.json'
 
-export default {
-	name: 'Home',
-	data(){
-		return{
-			front: true,
-			text: {title: language.title[0]}
-			
+const front = ref(true)
+const text = { title: language.title[0] }
 
-		}
-	},
-	components: {
-		HelloWorld,
-		GameCongif
-	},
-	methods:{
-		guestPlay(){
-			if(this.front){
-				this.front = false;
-			}
-			else{
-				this.front = true;
-			}
-		}
-	},
-	created(){
-
-	}
-
+function guestPlay() {
+	front.value = !front.value
 }
 </script>
 
