@@ -2,7 +2,7 @@
     <h1>{{message}}</h1>
     <!-- <img src="../assets/cards/9H.png" alt=""> -->
     <section class="table" v-if="!guessing">
-        <div v-for="(item, index) in selectedimg" class="card" :style="{width: cardStyles.width, height: cardStyles.height}">
+        <div v-for="(item, index) in selectedimg" :key="index" class="card" :style="{width: cardStyles.width, height: cardStyles.height}">
             <div class="card__inner" :style="{transform: orientation}">
                 <img class="card__inner--front" :src="item">
                 <img src="../assets/cards/red_back.png" class="card__inner--back" alt="">
@@ -11,7 +11,6 @@
     </section>
     <section class="guesser" v-else>
         <h1>The guess is here!</h1>
-        <img :src="item" alt="">
     </section>
         <!-- <img v-for="(item, index) in selectedimg" :src="item"> -->
     <div style="height:100px; width:100%"></div>
@@ -27,102 +26,73 @@
 
 </template>
 
-<script>
-export default {
-    name: "Game",
-    data(){
-        return{
-            suite:["D", "C", "H", "S"],
-            message: "Remember your cards!",
-            source: require("../assets/cards/1C.png"),
-            selectedimg:[],
-            cardStyles:{width: "125px", height: "192px"}, //cardStyles:{width: "150px", height: "230px"}
-            seconds: 10,
-            orientation: "rotateY(0deg)",
-            cardsLeft: 5,
-            guessing: false,
-   
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue'
+import { useGameStore } from '@/stores/game'
+
+// Eagerly import every numbered card image (1C.png ... 13S.png) as a URL, keyed by path.
+const cardImages = import.meta.glob<string>('../assets/cards/[0-9]*[CDHS].png', {
+    eager: true,
+    import: 'default',
+})
+const cardUrl = (name: string): string => cardImages[`../assets/cards/${name}.png`]!
+
+const store = useGameStore()
+
+const suite = ['D', 'C', 'H', 'S'] as const
+const message = ref('Remember your cards!')
+const selectedimg = ref<string[]>([])
+const cardStyles = { width: '125px', height: '192px' } //cardStyles:{width: "150px", height: "230px"}
+const seconds = ref(store.seconds)
+const orientation = ref('rotateY(0deg)')
+const cardsLeft = ref(5)
+const guessing = ref(false)
+
+let timer: ReturnType<typeof setTimeout> | undefined
+
+function startTimer(left: number) {
+    timer = setTimeout(() => {
+        seconds.value = left
+
+        if (seconds.value > 0) {
+            startTimer(seconds.value - 1)
+        } else {
+            orientation.value = 'rotateY(180deg)'
+            message.value = 'Click to Begin Guessing'
         }
-    },
-    computed: {
-        timerSeconds(){
-            return `paneltimer ${this.$store.state.seconds}s linear`
-        }
-    },
-    methods:{
-        startTimer(left){
-            setTimeout(function(){
-                this.seconds = left;
-
-                if(this.seconds > 0){
-                    this.startTimer(this.seconds-1);
-                }else{
-                    this.orientation = "rotateY(180deg)";
-                    this.message = "Click to Begin Guessing";
-
-                }
-            }.bind(this), 1000);
-        },
-        getCard(index, amount){
-            if(index < amount){
-                let picknum = Math.floor(Math.random()*13) + 1;
-                let picksuite = Math.floor(Math.random()*4);
-                // while (picknum == previousNum && picksuite == previousSuite){
-                //     picknum = Math.floor(Math.random()*13) + 1;
-                // }
-                // previousNum = picknum;
-                // previousSuite = picksuite;
-                this.selectedimg.push(require(`../assets/cards/${picknum}${this.suite[picksuite]}.png`));
-                this.getCard(index+1, amount);
-            }
-        },
-        startGuessing(){
-            this.seconds = -1;
-            this.guessing = true;
-        }
-    },
-    async mounted(){
-        console.log("CREATE")
-        let amount = this.$store.state.cardAmount;
-        let previousNum = 0;
-        let previousSuite = -1;
-        this.getCard(0, amount);
-        // for(let i = 0; i < amount; i++){
-        //     let picknum = Math.floor(Math.random()*13) + 1;
-        //     let picksuite = Math.floor(Math.random()*4);
-        //     while (picknum == previousNum && picksuite == previousSuite){
-        //         picknum = Math.floor(Math.random()*13) + 1;
-        //     }
-        //     previousNum = picknum;
-        //     previousSuite = picksuite;
-        //     this.selectedimg.push(require(`../assets/cards/${picknum}${this.suite[picksuite]}.png`))
-        // }
-        
-        this.seconds = this.$store.state.seconds;
-        this.cardsLeft = this.$store.state.cardAmount;
-        // this.timerWidth = "0";
-
-        await this.startTimer(this.seconds-1);
-        console.log("TIMER STOPPED!!");
-        
-    },
-    unmounted(){
-        this.$store.commit("setCardAmount", 5);
-        this.$store.commit("setSeconds", 10);
-
-    },
-    created(){
-        this.seconds = this.$store.state.seconds;
-        
-    },
-    // beforeMount(){
-    //     document.getElementsByClassName("panel__timer").style.animation = `paneltimer ${this.$store.state.seconds}s linear`;
-    // }
+    }, 1000)
 }
+
+function getCard(index: number, amount: number) {
+    if (index < amount) {
+        const picknum = Math.floor(Math.random() * 13) + 1
+        const picksuite = Math.floor(Math.random() * 4)
+        selectedimg.value.push(cardUrl(`${picknum}${suite[picksuite]}`))
+        getCard(index + 1, amount)
+    }
+}
+
+function startGuessing() {
+    seconds.value = -1
+    guessing.value = true
+}
+
+onMounted(() => {
+    getCard(0, store.cardAmount)
+    seconds.value = store.seconds
+    cardsLeft.value = store.cardAmount
+    startTimer(seconds.value - 1)
+})
+
+onUnmounted(() => {
+    clearTimeout(timer)
+    store.setCardAmount(5)
+    store.setSeconds(10)
+})
 </script>
 
 <style lang="scss" scoped>
-    @import "../assets/styles.scss";   
+    @use "../assets/styles.scss" as *;   
     h1{
         font-size: 3rem;
     }
